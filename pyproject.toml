@@ -22,7 +22,10 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["pytest>=7.0", "sympy>=1.12"]
 
+[tool.setuptools]
+package-dir = {"" = "src"}
+
 [tool.setuptools.packages.find]
-where = ["."]
+where = ["src"]
 include = ["eht_tesis*"]
 exclude = ["datos*", "figuras*", "venv_eht*", "resultados*", "tests*"]
