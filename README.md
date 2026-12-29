@@ -1,95 +1,83 @@
-# Análisis Perturbativo de la Esfera de Fotones y Detectabilidad de la Sombra en el Espaciotiempo de Kerr-Newman con Carga Débil
+# Análisis Perturbativo de la Sombra de Kerr-Newman con Carga Débil y Espín
 
-**Tesis de pregrado** — Universidad Nacional Mayor de San Marcos (UNMSM)  
-**Tesista:** Henry Paolo Alfaro Sotil  
-**Asesor:** Dr. David Pareja Quispe  
-**Facultad:** Ciencias Físicas  
-
----
-
-## Resumen Científico
-
-Este repositorio presenta el análisis completo para validar un modelo de **agujero negro Kerr-Newman con carga débil** (δ ≪ 1) contra datos interferométricos reales del **Event Horizon Telescope (EHT)**.
-
-### Metodología
-
-1. **Geometría exacta de la esfera de fotones**: Radio Kerr-Newman sin expansión en Taylor  
-   r₀(δ) = 1.5(1 + √(1 - 8δ/9)) r_g
-
-2. **Radio efectivo de la sombra**: R_eff(δ) = √27 θ_g · ratio_Reff(δ) con coeficientes verificados simbólicamente
-
-3. **Modelo de visibilidad**: Anillo fino + envolvente gaussiana  
-   |V(u)| = F₀ |J₀(2πR_eff u)| × exp(-π²w²u²/4ln2)
-
-4. **Inferencia estadística**: χ² en amplitudes de visibilidad con incertidumbre sistemática del 10%
-
-5. **Datos oficiales EHT**:
-   - **Sgr A***: Campaña 2017 (2024-D02-01) — 9,304 visibilidades, banda alta, calibración HOPS+LMT
-   - **M87***: Campaña 2018 (2024-D01-01) — 4,237 visibilidades, banda b1, calibración HOPS
+**Tesis de pregrado** — Universidad Nacional Mayor de San Marcos (UNMSM)
+**Tesista:** Henry Paolo Alfaro Sotil
+**Asesor:** Dr. Garin Fedor Janampa Añaños
+**Facultad:** Ciencias Físicas — Escuela Profesional de Física
+**Perfil de tesis:** `docs/perfil_de_tesis.pdf`
 
 ---
 
-## Resultados Principales
+## Resumen científico
 
-| Fuente | Modelo | δ | R_eff [μas] | χ²_ν | u₁ [Gλ] | Δχ²_ν |
-|--------|--------|---|-------------|------|---------|-------|
-| **Sgr A*** | Schwarzschild | 0.000 | 26.14 | 123.28 | 3.021 | — |
-| **Sgr A*** | **Kerr-Newman (best-fit)** | **0.290** | **24.79** | **118.96** | **3.184** | **-4.32** ✓ |
-| **M87*** | Schwarzschild | 0.000 | 21.00 | 67.21 | 3.759 | — |
-| **M87*** | Kerr-Newman | 0.100 | 20.64 | 77.95 | 3.824 | +10.74 ✗ |
+Este repositorio implementa el análisis completo para validar un modelo de **agujero negro Kerr-Newman con carga débil ($\delta \ll 1$) y espín $a$** contra datos interferométricos reales del **Event Horizon Telescope (EHT)** para Sgr A* y M87*, siguiendo la metodología del Perfil de Tesis (2026).
 
-> **Interpretación física**: Sgr A* muestra una mejora estadística con δ ≈ 0.29 (Δχ²_ν = -4.32), consistente con el desplazamiento teórico de nulos Δu₁/u₁ ≈ δ/6. Sin embargo, la señal relativa (ΔR/R ≈ 5%) permanece por debajo de las incertidumbres sistemáticas dominantes (θ_g ~12%). M87* requiere modelado de estructura de chorro y emisión extendida no capturada por el modelo de anillo simple.
+### Metodología implementada
+
+1. **Métrica Kerr-Newman completa** en SI, firma $(+,-,-,-)$:
+   - Componentes $\Delta(r)$, $\Sigma(r,\theta)$, horizontes $r_\pm$.
+   - Potencial radial efectivo $R(r)$ via Hamilton-Jacobi + constante de Carter.
+   - Parámetros críticos de impacto $(\xi_c, \eta_c)$ para órbita sfotonica inestable.
+
+2. **Radio medio aparente $\bar{R}(a, \delta, \theta_{\rm obs})$** a orden $a^4, \delta^2, a^2\delta$
+   (formalismo Kobialko & Gal'tsov 2025), con coeficiente $D = 1/27$ y acoplamiento
+   espín-carga $C a^2\delta$.
+
+3. **Radio efectivo equivalente** $R_{\rm eff} = \sqrt{A_{\rm sombra}/\pi}$ via Teorema de Green.
+
+4. **Desplazamiento del primer nulo de visibilidad**:
+   $$u_1(\delta)/u_1(0) = 1 + \delta/6 + 13\delta^2/216 + O(\delta^3)$$
+
+5. **Subanillos $n \geq 1$**: exponente de Lyapunov $\gamma_p(a,\delta)$ y asimetría azimutal
+   $\delta_p(a,\delta)$, con predicciones para ngEHT/BHEX.
+
+6. **Inferencia bayesiana MCMC** (`emcee` + `dynesty`) sobre visibilidades públicas EHT,
+   con priors gaussianos en $\theta_g$ y $\alpha$ (Tabla 3.2 del perfil), y $\Delta\mathrm{BIC}$
+   para selección de modelos.
+
+7. **Modelo de visibilidad**: anillo delgado gaussiano-Bessel
+   $$V(u) = F_0\,J_0(2\pi\theta_{\rm ring}u)\,e^{-\pi^2 w^2 u^2 / (4\ln 2)}$$
+   con $\theta_{\rm ring} = \alpha\,\theta_g\,\hat{R}(a,\delta,\theta_{\rm obs})$.
 
 ---
 
-## Figura Principal
-
-![Resultados finales](docs/FIGURAS_TESIS/tesis_resultados_finales.png)
-
-**Figura 1.** Resumen cuádruple: (a) Escaneo χ² vs δ para Sgr A* con mínimo en δ = 0.290, (b) Visibilidades Sgr A* vs modelos Schwarzschild y Kerr-Newman best-fit, (c) Visibilidades M87* vs modelos, (d) Tabla comparativa de parámetros ajustados.
-
----
-
-## Estructura del Repositorio
+## Estructura del repositorio
 
 ```
 tesis-kerr-newman-eht/
 ├── src/
 │   └── eht_tesis/                 # Paquete Python principal
-│       ├── __init__.py
-│       ├── modelo.py              # Geometría exacta: ratio_Reff, r0_foton, nulos_J0
-│       ├── ajuste.py              # Modelo de visibilidad, residuos, χ², escaneo δ
-│       └── detectabilidad.py      # Análisis de sensibilidad y límites de detección
+│       ├── __init__.py            # Exports y version
+│       ├── modelo.py              # Metrica KN, Hamilton-Jacobi, R(r), (xi_c, eta_c),
+│       │                          # R_bar(a,delta,theta_obs), nulos u1
+│       ├── subanillos.py          # gamma_p(a,delta), delta_p(a,delta), f_thin
+│       ├── ajuste.py              # Modelo visibilidad, chi^2, degeneracion delta-theta_g
+│       ├── mcmc.py                # Inferencia bayesiana MCMC (emcee + dynesty)
+│       └── detectabilidad.py      # Cotas delta_max, Delta BIC, sensibilidad
 ├── scripts/
-│   ├── analyze_sgra.py            # Análisis principal Sgr A* (repo 2024-D02-01 auto-clonado)
-│   ├── scan_delta_chi2.py         # Escaneo χ² vs δ → best-fit δ ≈ 0.29
-│   ├── validate_multi_source.py   # Validación cruzada M87* + Sgr A* (data/ local)
-│   └── plot_final_summary.py      # Figura final 4 paneles (calidad publicación)
-├── data/
-│   ├── M87/2018_polarized/uvfits/     # UVFITS M87* 2018 b1 HOPS
-│   └── SgrA/2017_first_image/uvfits_besttime/  # UVFITS Sgr A* 2017 besttime
+│   ├── mcmc_sgra.py               # Inferencia MCMC Sgr A* (perfil, sec 3.5)
+│   ├── mcmc_m87.py                # Inferencia MCMC M87*
+│   └── plot_summary.py            # Figuras de resumen (Reff vs δ, u1 vs δ, γp vs δ)
+├── data/                          # UVFITS EHT (no versionados, ver .gitignore)
 ├── docs/
-│   ├── INFORME_TESIS_DETALLADO.pdf    # Informe técnico completo (19 págs)
-│   ├── INFORME_TESIS_DETALLADO.tex    # Fuente LaTeX compilable
+│   ├── perfil_de_tesis.pdf        # Perfil de tesis UNMSM (2026)
+│   ├── INFORME_TESIS_DETALLADO.*  # Informe tecnico (LaTeX/PDF)
 │   ├── INFORME_TESIS_CODIGO_CORREGIDO.md
-│   └── FIGURAS_TESIS/
-│       └── tesis_resultados_finales.png  # Figura principal (300 DPI)
+│   └── FIGURAS_TESIS/             # Figuras para tesis (300 DPI)
 ├── notebooks/
-│   └── pipeline_tesis.ipynb       # Pipeline interactivo completo
+│   └── pipeline_tesis.ipynb       # Pipeline interactivo (Jupyter)
 ├── tests/
-│   └── test_modelo.py             # Verificación simbólica de coeficientes
-├── pyproject.toml                 # Configuración paquete Python
+│   └── test_modelo.py             # Tests de verificacion (pytest)
+├── tesis-latex/                   # Tesis LaTeX (Overleaf-ready)
+├── pyproject.toml                 # Configuracion paquete Python
 ├── requirements.txt               # Dependencias
-├── .python-version                # Python 3.11
 ├── LICENSE                        # MIT
-└── .gitignore
+└── README.md
 ```
-
-> **Nota**: El directorio `2024-D02-01/` (repositorio oficial EHT Sgr A*) se clona automáticamente al ejecutar `analyze_sgra.py` o `scan_delta_chi2.py`. No se incluye en el repositorio por tamaño.
 
 ---
 
-## Instalación Rápida
+## Instalación rápida
 
 ```bash
 git clone https://github.com/elbrujo325/tesis-kerr-newman-eht.git
@@ -101,76 +89,64 @@ source venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### Dependencias Clave
-- `numpy`, `scipy`, `matplotlib` — Cálculo numérico y visualización
-- `astropy` — Requerido por `ehtim`
-- `ehtim` — Event Horizon Telescope Imaging Library
-- `sympy` — Verificación algebraica simbólica
+Dependencias clave:
+- `numpy`, `scipy`, `matplotlib` — cálculo numérico y visualización
+- `astropy` — requerido por `ehtim` (opcional)
+- `emcee`, `dynesty` — muestreo MCMC bayesiano
+- `sympy` — verificación simbólica de coeficientes (dev)
 
 ---
 
-## Pipeline de Análisis
+## Pipeline de análisis
 
-### 1. Análisis Principal Sgr A* (con datos oficiales EHT)
+### 1. Inferencia bayesiana MCMC — Sgr A* (método del perfil)
 ```bash
-python scripts/analyze_sgra.py
+python scripts/mcmc_sgra.py
 ```
-Genera: `comparacion_schwarzschild_vs_kerr_newman.png`
+Usa 128 caminantes, 50 000 pasos, burn-in 10 000 (sec. 3.5 del perfil). Priors: $\delta\sim U(0,1)$,
+$a\sim U(0,0.99)$, $\theta_g\sim N(5.08,0.15)\,\mu\mathrm{as}$ (GRAVITY),
+$\alpha\sim N(1.05,0.05)$.
 
-### 2. Escaneo χ² vs δ — Determina best-fit
+### 2. Inferencia bayesiana MCMC — M87*
 ```bash
-python scripts/scan_delta_chi2.py
+python scripts/mcmc_m87.py
 ```
-Genera: `chi2_scan_delta.png`, `chi2_scan_results.npz`
+Priors: $\theta_g\sim N(3.80,0.20)\,\mu\mathrm{as}$.
 
-### 3. Validación Multi-Fuente (M87* + Sgr A*)
+### 3. Figuras de resumen
 ```bash
-python scripts/validate_multi_source.py
+python scripts/plot_summary.py
 ```
-Genera: `comparacion_M87_2018.png`, `comparacion_Sgr_A_2017.png`
+Genera: `tesis_resumen.png` (Reff vs δ, u₁ vs δ, γₚ vs δ).
 
-### 4. Figura Final para Tesis (4 paneles, 300 DPI)
-```bash
-python scripts/plot_final_summary.py
-```
-Genera: `tesis_resultados_finales.png`
-
-### 5. Tests de Verificación Teórica
+### 4. Tests de verificación teórica
 ```bash
 pytest tests/
 ```
-Verifica coeficientes con `sympy`: 7/216, 13/216, 1/27
+Verifica coeficientes $7/216$, $13/216$, $D=1/27$ y geometría Kerr-Newman.
 
----
-
-## Pipeline Interactivo (Jupyter)
-
-Ejecuta todo el análisis paso a paso con visualizaciones intermedias:
-
+### 5. Pipeline interactivo (Jupyter)
 ```bash
 jupyter notebook notebooks/pipeline_tesis.ipynb
 ```
 
-Incluye: carga de datos, geometría Kerr-Newman, modelo de visibilidad, ajuste de parámetros, escaneo χ², comparación multi-fuente, y generación de figura final — todo en celdas reproducibles.
+---
+
+## Datos EHT
+
+Los UVFITS oficiales (Sgr A* 2017, M87* 2018) se gestionan fuera del repositorio
+por tamaño. Se descargan por separado y se colocan en `data/`. Ver `.gitignore`.
 
 ---
 
-## Datos EHT Incluidos
-
-Los archivos UVFITS oficiales están versionados en `data/`:
-- **M87* 2018**: `data/M87/2018_polarized/uvfits/L2V1_M87_2018_111_b1_hops_netcal_10s_StokesI.uvfits`
-- **Sgr A* 2017**: `data/SgrA/2017_first_image/uvfits_besttime/ER6_SGRA_2017_097_hi_hops_netcal-LMTcal-besttime_StokesI.uvfits`
-
----
-
-## Documentación Técnica
+## Documentación técnica
 
 | Archivo | Descripción |
 |---------|-------------|
-| `docs/INFORME_TESIS_DETALLADO.pdf` | **Informe técnico completo** (álgebra, tablas, figuras) |
-| `docs/INFORME_TESIS_DETALLADO.tex` | Fuente LaTeX compilable |
+| `docs/perfil_de_tesis.pdf` | Perfil de tesis UNMSM (2026) |
+| `docs/INFORME_TESIS_DETALLADO.pdf` | Informe técnico completo |
 | `docs/INFORME_TESIS_CODIGO_CORREGIDO.md` | Resumen de implementación |
-| `docs/FIGURAS_TESIS/tesis_resultados_finales.png` | **Figura principal** para tesis (300 DPI) |
+| `tesis-latex/` | Tesis de pregrado (Overleaf-ready) |
 
 ---
 
@@ -182,6 +158,5 @@ MIT License — ver [LICENSE](LICENSE).
 
 ## Contacto
 
-**Henry Paolo Alfaro Sotil**  
-UNMSM — Facultad de Ciencias Físicas  
+**Henry Paolo Alfaro Sotil** — UNMSM, Facultad de Ciencias Físicas
 ✉️ henry.alfaro1@unmsm.edu.pe

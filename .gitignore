@@ -38,9 +38,14 @@ Thumbs.db
 
 # Project specific - Generated/Downloaded (not committed)
 2024-D02-01/
+venv/
+venv_eht/
+.venv/
+data/
 results/
 figures/
 docs/figuras/
+perfil_de_tesis.pdf
 tesis-latex/*.aux
 tesis-latex/*.log
 tesis-latex/*.out
@@ -54,6 +59,9 @@ tesis-latex/*.fls
 tesis-latex/*.fdb_latexmk
 *.npz
 comparacion_schwarzschild_vs_kerr_newman.png
+*.png
 
 # Allow specific figures in docs/
 !docs/FIGURAS_TESIS/
+!tesis-latex/Figuras/
+!tesis_resumen.png

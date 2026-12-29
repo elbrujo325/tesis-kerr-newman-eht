@@ -1,164 +1,98 @@
 """
-Módulo de ajuste: modelo de visibilidad J0 + gaussiano + chi2 con sistemático y prior.
+src/eht_tesis/ajuste.py
+
+Modelo fenoménico de visibilidad y ajuste chi^2 (compatibilidad con pipeline
+anterior). El modelo base es el anillo delgado gaussiano-Bessel del perfil
+de tesis (ec. 3.1):
+
+    V(u; Theta) = F0 * J0(2 pi * theta_ring * u) * exp(- pi^2 w^2 u^2 / (4 ln 2))
+
+donde theta_ring = alpha * theta_g * R_hat(a, delta, theta_obs)
+y R_hat = Reff / r_g.
+
+Incluye la degeneracion fundamental delta - theta_g - alpha (ec. 3.2 del perfil).
 """
+
+from __future__ import annotations
+
 import numpy as np
+from scipy.optimize import minimize_scalar, curve_fit
 from scipy.special import j0
-from scipy.optimize import least_squares
-from eht_tesis.modelo import UAS, ratio_Reff, validar_delta
+
+from .modelo import (
+    UAS, rg, delta_param,
+    radio_medio_aparente, Reff_angular, visibilidad_anillo,
+)
 
 
-def visibilidad_modelo(uv_Gl, F, theta_g_uas, sigma_b_uas, delta):
+def theta_ring_from_params(delta: float, a: float, theta_g_uas: float,
+                           alpha: float, theta_obs: float,
+                           rg_val: float, C_acoplamiento: float = 0.0) -> float:
+    """Tamano angular del anillo de emisión [µas] (ec. 3.2 del perfil).
+
+    theta_ring = alpha * theta_g * R_hat(a, delta, theta_obs)
     """
-    Modelo de visibilidad |V(u)| para anillo con desenfoque gaussiano.
-
-    Parámetros:
-    - uv_Gl: array de uv distance en Gλ
-    - F: flujo total (Jy)
-    - theta_g_uas: tamaño angular gravitacional θ_g = GM/(c²D) en µas
-    - sigma_b_uas: desenfoque gaussiano σ_b en µas (ancho del anillo)
-    - delta: parámetro de carga
-
-    Retorna:
-    - |V| en Jy
-    """
-    validar_delta(delta)
-    # Radio angular efectivo: R_eff = √27 * θ_g * ratio_Reff(δ)  [µas]
-    R_eff_uas = np.sqrt(27.0) * theta_g_uas * ratio_Reff(delta)
-    # Convertir a radianes
-    R_eff_rad = R_eff_uas * UAS
-    # u en λ (no Gλ)
-    u_lambda = uv_Gl * 1e9
-    # Modelo: J0(2π R u) * exp(-2π² σ_b² u²)
-    V = F * np.abs(j0(2.0 * np.pi * R_eff_rad * u_lambda))
-    if sigma_b_uas > 0:
-        sigma_b_rad = sigma_b_uas * UAS
-        V *= np.exp(-2.0 * np.pi**2 * sigma_b_rad**2 * u_lambda**2)
-    return V
+    R_hat = (radio_medio_aparente(a, delta, theta_obs, rg_val, C_acoplamiento)
+             / (3.0 * np.sqrt(3.0) * rg_val))
+    return alpha * theta_g_uas * R_hat
 
 
-def residuos(params, uv_Gl, amp_obs, sigma_obs, f_sys=0.10, theta_g_prior=None, theta_g_prior_sigma=None, delta=0.0):
-    """
-    Residuos normalizados para least_squares.
-
-    params = [logF, log_theta_g, log_sigma_b]  (delta es fijo, pasado por kwarg)
-    """
-    logF, log_theta_g, log_sigma_b = params
-
-    F = np.exp(logF)
-    theta_g = np.exp(log_theta_g)
-    sigma_b = np.exp(log_sigma_b)
-
-    validar_delta(delta)
-
-    V_mod = visibilidad_modelo(uv_Gl, F, theta_g, sigma_b, delta)
-
-    # Error efectivo: térmico + sistemático fraccional
-    sigma_eff = np.sqrt(sigma_obs**2 + (f_sys * V_mod)**2)
-
-    res = (amp_obs - V_mod) / sigma_eff
-
-    # Prior gaussiano sobre theta_g
-    if theta_g_prior is not None and theta_g_prior_sigma is not None:
-        prior_res = (theta_g - theta_g_prior) / theta_g_prior_sigma
-        res = np.append(res, prior_res)
-
-    return res
+def model_visibilidad(u_Glambda: float, delta: float, a: float,
+                      theta_g_uas: float, alpha: float, F0: float,
+                      w_uas: float, theta_obs: float = np.pi / 2.0,
+                      rg_val: float = 1.0, C_acoplamiento: float = 0.0
+                      ) -> np.ndarray:
+    """Visibilidad modelo para un conjunto de parametros Theta."""
+    theta_ring = theta_ring_from_params(
+        delta, a, theta_g_uas, alpha, theta_obs, rg_val, C_acoplamiento)
+    return visibilidad_anillo(
+        u_Glambda, theta_ring, delta=delta, a=a, theta_obs=theta_obs,
+        rg_val=rg_val, w_uas=w_uas, F0=F0, C_acoplamiento=C_acoplamiento)
 
 
-def chi2_total(params, uv_Gl, amp_obs, sigma_obs, f_sys=0.10, theta_g_prior=None, theta_g_prior_sigma=None, delta=0.0):
-    """Chi-cuadrado total (incluye prior)."""
-    res = residuos(params, uv_Gl, amp_obs, sigma_obs, f_sys, theta_g_prior, theta_g_prior_sigma, delta)
-    return np.sum(res**2)
+def chi2_visibilidad(u_Glambda: np.ndarray, V_obs: np.ndarray,
+                     sigma: np.ndarray, delta: float, a: float,
+                     theta_g_uas: float, alpha: float, F0: float,
+                     w_uas: float, theta_obs: float = np.pi / 2.0,
+                     rg_val: float = 1.0, C_acoplamiento: float = 0.0
+                     ) -> float:
+    """Chi^2 reducido para visibilidades (ajuste punto a punto)."""
+    V_model = model_visibilidad(u_Glambda, delta, a, theta_g_uas, alpha,
+                                F0, w_uas, theta_obs, rg_val, C_acoplamiento)
+    resid = (V_obs - V_model) / sigma
+    return float(np.sum(resid**2) / max(len(u_Glambda) - 6, 1))
 
 
-def ajustar_delta_fijo(delta, uv_Gl, amp_obs, sigma_obs,
-                       f_sys=0.10, theta_g_prior=None, theta_g_prior_sigma=None,
-                       x0=None, bounds=None):
-    """
-    Ajusta F, theta_g, sigma_b para un delta fijo.
-    Retorna: (params_opt, chi2, success, message)
-    params_opt = [F, theta_g, sigma_b, delta]
-    """
-    validar_delta(delta)
-
-    # Parámetros iniciales en log-espacio (solo 3: F, theta_g, sigma_b)
-    if x0 is None:
-        F0 = amp_obs.max() * 1.2
-        theta_g0 = 3.8  # µas
-        sigma_b0 = 8.0  # µas
-        x0 = [np.log(F0), np.log(theta_g0), np.log(sigma_b0)]
-    else:
-        x0 = list(x0[:3])
-
-    # Límites para F, theta_g, sigma_b (3 parámetros)
-    if bounds is None:
-        lb = [np.log(0.1), np.log(0.5), np.log(0.1)]
-        ub = [np.log(10.0), np.log(10.0), np.log(50.0)]
-        bounds = (lb, ub)
-    else:
-        bounds = list(bounds)
-        bounds[0] = bounds[0][:3]
-        bounds[1] = bounds[1][:3]
-
-    def fun(p):
-        return residuos(p, uv_Gl, amp_obs, sigma_obs, f_sys, theta_g_prior, theta_g_prior_sigma, delta)
-
-    try:
-        result = least_squares(fun, x0, bounds=bounds, verbose=0, ftol=1e-8, gtol=1e-8, max_nfev=200)
-        p_opt = result.x
-        F_opt = np.exp(p_opt[0])
-        theta_g_opt = np.exp(p_opt[1])
-        sigma_b_opt = np.exp(p_opt[2])
-        chi2 = np.sum(result.fun**2)
-        n_params = 3 + (1 if theta_g_prior is not None else 0)  # F, theta_g, sigma_b + prior
-        n_data = len(amp_obs) + (1 if theta_g_prior is not None else 0)
-        chi2_red = chi2 / (n_data - n_params) if n_data > n_params else np.inf
-        return [F_opt, theta_g_opt, sigma_b_opt, delta], chi2, chi2_red, result.success, result.message
-    except Exception as e:
-        print(f'  Error en least_squares (δ={delta}): {e}')
-        return None, np.inf, np.inf, False, str(e)
-
-
-def escanear_delta(deltas, uv_Gl, amp_obs, sigma_obs, **kwargs):
-    """
-    Escanea delta y reajusta los otros parámetros.
-    Retorna arrays: deltas, chi2, chi2_red, F, theta_g, sigma_b, success
-    """
+def ajuste_delta_grid(u_Glambda: np.ndarray, V_obs: np.ndarray,
+                      sigma: np.ndarray, delta_grid: np.ndarray,
+                      a: float = 0.0, theta_g_uas: float = 5.08,
+                      alpha: float = 1.05, F0: float = 1.0,
+                      w_uas: float = 20.0, rg_val: float = 1.0,
+                      C_acoplamiento: float = 0.0) -> dict:
+    """Escanea chi^2 sobre una grilla de delta y devuelve el mejor ajuste."""
     results = []
-    for d in deltas:
-        params, chi2, chi2_red, success, msg = ajustar_delta_fijo(
-            d, uv_Gl, amp_obs, sigma_obs, **kwargs)
-        if params is not None:
-            results.append((d, params[0], params[1], params[2], chi2, chi2_red, success))
-        else:
-            results.append((d, np.nan, np.nan, np.nan, np.inf, np.inf, False))
-
-    deltas_arr = np.array([r[0] for r in results])
-    F_arr = np.array([r[1] for r in results])
-    theta_g_arr = np.array([r[2] for r in results])
-    sigma_b_arr = np.array([r[3] for r in results])
-    chi2_arr = np.array([r[4] for r in results])
-    chi2_red_arr = np.array([r[5] for r in results])
-    success_arr = np.array([r[6] for r in results])
-
-    return deltas_arr, F_arr, theta_g_arr, sigma_b_arr, chi2_arr, chi2_red_arr, success_arr
+    for d in delta_grid:
+        chi2 = chi2_visibilidad(u_Glambda, V_obs, sigma, d, a, theta_g_uas,
+                                alpha, F0, w_uas, rg_val=rg_val,
+                                C_acoplamiento=C_acoplamiento)
+        results.append({"delta": float(d), "chi2_nu": chi2})
+    best = min(results, key=lambda x: x["chi2_nu"])
+    return {"best": best, "all": results}
 
 
-def generar_datos_sinteticos(F_true=1.1, theta_g_true=3.9, sigma_b_true=8.0, delta_true=0.0,
-                            uv_Gl=None, sigma_rel=0.05, seed=1):
-    """Genera datos sintéticos para tests."""
-    rng = np.random.default_rng(seed)
-    if uv_Gl is None:
-        uv_Gl = np.linspace(0.1, 6.7, 200)
-    V_true = visibilidad_modelo(uv_Gl, F_true, theta_g_true, sigma_b_true, delta_true)
-    sigma = V_true * sigma_rel
-    amp_obs = V_true + rng.normal(0, sigma)
-    return uv_Gl, amp_obs, sigma
+def degeneracion_delta_theta_g(delta: float, theta_g_uas: float,
+                               alpha: float = 1.05) -> dict:
+    """Cuantifica la degeneracion estricta entre delta y theta_g.
 
-
-def ajustar_sin_prior_theta_g(deltas, uv_Gl, amp_obs, sigma_obs, f_sys=0.10, **kwargs):
+    Un incremento en delta produce una disminución en theta_ring dada por
+    dtheta/theta = -delta/6 (primer orden). Este mismo cambio se reproduce
+    por una reducción idéntica en theta_g o alpha.
     """
-    Ajuste SIN prior en theta_g — muestra degeneración delta-theta_g.
-    """
-    return escanear_delta(deltas, uv_Gl, amp_obs, sigma_obs, f_sys=f_sys,
-                         theta_g_prior=None, theta_g_prior_sigma=None, **kwargs)
+    dtheta_over_theta = -delta / 6.0
+    theta_g_equiv = theta_g_uas * (1.0 + dtheta_over_theta)
+    return {
+        "delta": delta,
+        "dtheta_over_theta": dtheta_over_theta,
+        "theta_g_equiv_uas": theta_g_equiv,
+        "delta_max_approx": 0.5,  # cota sensibilidad EHT 2017/2018 (perfil, sec 1.4.1)
+    }

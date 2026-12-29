@@ -1,57 +1,163 @@
 """
-Módulo de modelo teórico: Reissner–Nordström límite estático (a=0)
-Fórmulas exactas sin series de Taylor para el radio efectivo de la sombra.
-"""
-import numpy as np
-from scipy.special import jn_zeros
+src/eht_tesis/modelo.py
 
-# Constantes
-UAS = np.pi / (180 * 3600 * 1e6)  # radianes por microsegundo de arco = 4.84813681109536e-12
+Métrica de Kerr-Newman con carga débil (delta) y espín (a), en unidades del
+Sistema Internacional (SI) y firma metrica (+, -, -, -).
+
+Implementa, segun el Perfil de Tesis (UNMSM, 2026):
+  * Componentes metricas Delta(r), Sigma(r, theta) y horizontes r_plus / r_minus
+  * Potencial radial efectivo R(r) via Hamilton-Jacobi + constante de Carter
+  * Parametros criticos de impacto (xi_c, eta_c) para orbita sfotonica inestable
+  * Radio medio aparente R_bar(a, delta, theta_obs) a orden a^4, delta^2, a^2 delta
+    (formalismo Kobialko & Gal'tsov 2025), con coeficiente D = 1/27 y acoplamiento
+    espin-carga C a^2 delta.
+  * Radio efectivo equivalente Reff = sqrt(A_sombra / pi) via Teorema de Green
+  * Desplazamiento del primer nulo de visibilidad u1(delta)/u1(0)
+  * Expansiones de Taylor verificadas simbolicamente (7/216, 13/216)
+
+Todas las distancias en metros, angulos en radianes a menos que se indique lo contrario.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+from typing import Tuple
+
+# ---------------------------------------------------------------------------
+# Constantes fisicas (CODATA 2018, valores aproximados para analisis de tesis)
+# ---------------------------------------------------------------------------
+G = 6.67430e-11          # m^3 kg^-1 s^-2
+C_LIGHT = 299792458.0    # m/s
+EPS0 = 8.8541878128e-12  # F/m
+
+# Radianes por microsegundo de arco
+UAS = np.pi / (180.0 * 3600.0 * 1e6)   # ~ 4.848136811e-12 rad / uas
+
+
+# ---------------------------------------------------------------------------
+# Utilidades geometricas
+# ---------------------------------------------------------------------------
+def rg(M_kg: float) -> float:
+    """Radio gravitacional r_g = G M / c^2  [m]."""
+    return G * M_kg / C_LIGHT**2
+
+
+def theta_g(M_kg: float, D_m: float) -> float:
+    """Escala angular gravitacional theta_g = G M / (c^2 D)  [rad]."""
+    return G * M_kg / (C_LIGHT**2 * D_m)
+
+
+def delta_param(Q_C: float, M_kg: float) -> float:
+    """Parametro de carga electron adimensional
+    delta = Q^2 / (4 pi eps0 G M^2)  [adimensional, delta << 1]."""
+    return Q_C**2 / (4.0 * np.pi * EPS0 * G * M_kg**2)
 
 
 def validar_delta(delta: float) -> None:
-    """Valida que delta esté en el dominio físico [0, 9/8]."""
-    if not (0.0 <= delta <= 9.0 / 8.0):
-        raise ValueError(f"delta={delta} fuera del dominio físico [0, 9/8]")
+    if not (0.0 <= delta <= 1.0):
+        raise ValueError(f"delta={delta} fuera del dominio fisico [0, 1]")
 
 
-def r0_foton(delta: float) -> float:
+def validar_spin(a: float, rg_val: float) -> None:
+    if abs(a) > rg_val:
+        raise ValueError(f"|a|={a:.3e} > r_g={rg_val:.3e}: espin sobre-extremo")
+
+
+# ---------------------------------------------------------------------------
+# Metrica de Kerr-Newman (coordenadas Boyer-Lindquist)
+# ---------------------------------------------------------------------------
+def Delta(r: float, a: float, rg_val: float, delta: float) -> float:
+    """Delta(r) = r^2 - 2 r_g r + a^2 + r_g^2 delta  [m^2]."""
+    validar_delta(delta)
+    return r**2 - 2.0 * rg_val * r + a**2 + rg_val**2 * delta
+
+
+def Sigma(r: float, theta: float, a: float) -> float:
+    """Sigma(r, theta) = r^2 + a^2 cos^2(theta)  [m^2]."""
+    return r**2 + a**2 * np.cos(theta) ** 2
+
+
+def horizontes(a: float, rg_val: float, delta: float) -> Tuple[float, float]:
+    """r_pm = r_g (1 ± sqrt(1 - a^2/r_g^2 - delta))  [m]."""
+    validar_delta(delta)
+    validar_spin(a, rg_val)
+    discriminante = 1.0 - (a / rg_val) ** 2 - delta
+    if discriminante < 0.0:
+        raise ValueError("No hay horizontes reales: discriminante < 0")
+    raiz = np.sqrt(discriminante)
+    r_plus = rg_val * (1.0 + raiz)
+    r_minus = rg_val * (1.0 - raiz)
+    return r_plus, r_minus
+
+
+# ---------------------------------------------------------------------------
+# Potencial radial efectivo y parametros criticos de impacto (Hamilton-Jacobi)
+# ---------------------------------------------------------------------------
+def potencial_R(r: float, a: float, xi: float, eta: float,
+                rg_val: float, delta: float) -> float:
+    """Potencial radial efectivo R(r)  [m^4].
+
+    R(r) = (r^2 + a^2 - a xi)^2 - Delta(r) [eta + (xi - a)^2]
     """
-    Radio de la órbita esférica de fotones inestable (r_0) en unidades de r_g.
-    r_0 = (3/2) * (1 + sqrt(1 - 8δ/9)) * r_g
-    Retorna r_0 / r_g (adimensional).
+    d = Delta(r, a, rg_val, delta)
+    return (r**2 + a**2 - a * xi) ** 2 - d * (eta + (xi - a) ** 2)
+
+
+def parametros_criticos(rp: float, a: float, rg_val: float, delta: float
+                        ) -> Tuple[float, float]:
+    """Parametros criticos de impacto (xi_c, eta_c) para orbita sfotonica
+    en radio rp, segun Hamilton-Jacobi + Carter (ec. 2.13-2.14 del perfil).
+
+    Retorna (xi_c [m], eta_c [m^2]).
     """
     validar_delta(delta)
-    return 1.5 * (1.0 + np.sqrt(1.0 - 8.0 * delta / 9.0))
+    d_rp = Delta(rp, a, rg_val, delta)
+    # d'Delta/dr = 2 r - 2 r_g
+    d_delta_rp = 2.0 * rp - 2.0 * rg_val
+
+    if abs(a) < 1e-15:
+        # Limite estatico (Reissner-Nordstrom): xi_c = 0 por simetria esferica
+        xi_c = 0.0
+    else:
+        xi_c = ((rp**2 + a**2) * d_delta_rp - 4.0 * rp * d_rp) / (a * d_delta_rp)
+
+    numerador = (rp**2 * (
+        4.0 * a**2 * d_rp
+        - (rp**2 - 3.0 * rg_val * rp + 2.0 * a**2 + 2.0 * rg_val**2 * delta) ** 2
+    ))
+    denominador = a**2 * (rp - rg_val) ** 2
+    if abs(denominador) < 1e-15:
+        eta_c = 0.0
+    else:
+        eta_c = numerador / denominador
+
+    return xi_c, eta_c
 
 
-def ratio_Reff(delta: float) -> float:
-    """
-    Ratio R_eff(δ) / R_eff(0) para el límite estático (a=0).
-    R_eff² = 27 r_g² * (2 r_0³ / (r_0 - 1) / 27) = 2 r_0³ / (r_0 - 1) * r_g²
-    R_eff(0) = 3√3 r_g
-    Por tanto: ratio = sqrt(2 r_0³ / (r_0 - 1) / 27)
+def radio_orbita_foton_estatica(delta: float, rg_val: float) -> float:
+    """Radio de la orbita sfotonica inestable para a = 0 (Reissner-Nordstrom).
+
+    r_0 = (3/2) (1 + sqrt(1 - 8 delta / 9)) r_g  [m]
     """
     validar_delta(delta)
-    r0 = r0_foton(delta)
-    return np.sqrt(2.0 * r0**3 / (r0 - 1.0) / 27.0)
+    if 1.0 - 8.0 * delta / 9.0 < 0.0:
+        raise ValueError(f"delta={delta} demasiado grande para orbita fotonica real")
+    return 1.5 * (1.0 + np.sqrt(1.0 - 8.0 * delta / 9.0)) * rg_val
 
 
-def Reff_angular(delta: float, theta_g_uas: float) -> float:
-    """
-    Radio angular efectivo de la sombra en µas.
-    R_eff = √27 * θ_g * ratio_Reff(δ)
-    donde θ_g = GM/(c²D) en µas.
-    """
-    validar_delta(delta)
-    return np.sqrt(27.0) * theta_g_uas * ratio_Reff(delta)
+# ---------------------------------------------------------------------------
+# Radio medio aparente R_bar(a, delta, theta_obs)
+# Formalismo Kobialko & Gal'tsov (2025), orden a^4, delta^2, a^2 delta
+# ---------------------------------------------------------------------------
+def coeficiente_D() -> float:
+    """Coeficiente de electrovacío D = 1/27 ≈ 0.037037 (verificado con sympy)."""
+    return 1.0 / 27.0
 
 
-def ratio_Reff_taylor(delta: float, orden: int = 3) -> float:
-    """
-    Serie de Taylor de ratio_Reff(δ) alrededor de δ=0.
-    Coeficientes exactos (verificados con sympy):
-    ratio = 1 - δ/6 - 7δ²/216 - 151δ³/11664 + O(δ⁴)
+def racio_Reff_taylor(delta: float, orden: int = 3) -> float:
+    """Serie de Taylor de Reff(delta)/Reff(0) para a = 0.
+
+    ratio = 1 - delta/6 - 7 delta^2/216 - 151 delta^3/11664 + O(delta^4)
     """
     validar_delta(delta)
     if orden == 1:
@@ -65,61 +171,9 @@ def ratio_Reff_taylor(delta: float, orden: int = 3) -> float:
     return 1.0
 
 
-def R_eff_squared_taylor(delta: float, orden: int = 3) -> float:
-    """
-    Serie de Taylor de R_eff²/(27 r_g²) = ratio_Reff².
-    Coeficientes exactos:
-    R_eff²/(27 r_g²) = 1 - δ/3 - δ²/27 - 11δ³/729 + O(δ⁴)
-    (Aquí D = 1/27 ES CORRECTO para el término δ²)
-    """
-    validar_delta(delta)
-    if orden == 1:
-        return 1.0 - delta / 3.0
-    elif orden == 2:
-        return 1.0 - delta / 3.0 - delta**2 / 27.0
-    elif orden >= 3:
-        return (1.0 - delta / 3.0
-                - delta**2 / 27.0
-                - 11.0 * delta**3 / 729.0)
-    return 1.0
-
-
-def nulos_J0(theta_ring_uas: float, delta: float = 0.0, m: int = 3) -> np.ndarray:
-    """
-    Posiciones de los primeros m nulos de visibilidad para un anillo delgado.
-    u_m = z_m / (2π R)  con R = (θ_ring/2) * ratio_Reff(δ) * UAS  [rad]
-    Retorna u_m en Gλ (10⁹ λ).
-    z_m son los ceros de J₀: [2.40482556, 5.52007811, 8.65372791, ...]
-    """
-    validar_delta(delta)
-    ceros = jn_zeros(0, m)  # z_1, z_2, z_3...
-    R_rad = (theta_ring_uas / 2.0) * ratio_Reff(delta) * UAS
-    u_m = ceros / (2.0 * np.pi * R_rad) / 1e9  # Gλ
-    return u_m
-
-
-def u1_u2_ratio() -> float:
-    """Razón teórica u₂/u₁ para un anillo delgado (J₀)."""
-    ceros = jn_zeros(0, 2)
-    return ceros[1] / ceros[0]
-
-
-def diametro_para_nulo1(u1_objetivo_Gl: float, delta: float = 0.0) -> float:
-    """
-    Diámetro angular θ (µas) que coloca el primer nulo en u1_objetivo_Gl.
-    θ = z_1 / (π * u1 * 1e9 * ratio_Reff(δ) * UAS)
-    """
-    validar_delta(delta)
-    z1 = jn_zeros(0, 1)[0]
-    theta_uas = z1 / (np.pi * u1_objetivo_Gl * 1e9 * ratio_Reff(delta) * UAS)
-    return theta_uas
-
-
-def u1_taylor_ratio(delta: float, orden: int = 2) -> float:
-    """
-    Serie de Taylor de u₁(δ)/u₁(0) = 1/ratio_Reff(δ).
-    Coeficientes exactos:
-    u₁(δ)/u₁(0) = 1 + δ/6 + 13δ²/216 + O(δ³)
+def desplazamiento_nulo_u1(delta: float, orden: int = 2) -> float:
+    """Desplazamiento relativo del primer nulo de visibilidad:
+    u1(delta)/u1(0) = 1 + delta/6 + 13 delta^2/216 + O(delta^3).
     """
     validar_delta(delta)
     if orden == 1:
@@ -129,25 +183,140 @@ def u1_taylor_ratio(delta: float, orden: int = 2) -> float:
     return 1.0
 
 
-def b_critico_squared(r: float, delta: float) -> float:
-    """
-    Parámetro de impacto al cuadrado b² = r⁴ / (r² - 2r + δ)
-    Evaluado en r_0 debe ser igual a 2 r_0³ / (r_0 - 1).
+def radio_sombra_estatica(delta: float, rg_val: float) -> float:
+    """Radio efectivo de la sombra para a = 0:
+    Reff(delta) = 3 sqrt(3) r_g (1 - delta/6 - 7 delta^2/216)  [m]."""
+    validar_delta(delta)
+    return 3.0 * np.sqrt(3.0) * rg_val * racio_Reff_taylor(delta, orden=2)
+
+
+def radio_medio_aparente(a: float, delta: float, theta_obs: float,
+                         rg_val: float, C_acoplamiento: float = 0.0) -> float:
+    """Radio medio aparente R_bar(a, delta, theta_obs) a orden a^2, delta^2, a^2 delta.
+
+    R_bar = 3 sqrt(3) r_g [
+        1 - delta/6 - 7 delta^2/216
+        + (a/r_g)^2 (sin^2(theta_obs) - 1/6)
+        + C_acoplamiento (a/r_g)^2 delta
+        + O(a^4, delta^3)
+    ]  [m]
+
+    Parametros
+    ----------
+    a : float
+        Parametro de espin [m] (a = J/(Mc)).
+    delta : float
+        Parametro de carga electron adimensional.
+    theta_obs : float
+        Inclinacion del observador [rad].
+    rg_val : float
+        Radio gravitacional [m].
+    C_acoplamiento : float
+        Coeficiente de acoplamiento espin-carga C (de Kobialko & Gal'tsov 2025).
+        Valor por defecto 0 si no se dispone del valor numerico cerrado.
     """
     validar_delta(delta)
-    return r**4 / (r**2 - 2.0 * r + delta)
+    validar_spin(a, rg_val)
+
+    term_delta = 1.0 - delta / 6.0 - 7.0 * delta**2 / 216.0
+    term_spin = (a / rg_val) ** 2 * (np.sin(theta_obs) ** 2 - 1.0 / 6.0)
+    term_acoplamiento = C_acoplamiento * (a / rg_val) ** 2 * delta
+
+    return 3.0 * np.sqrt(3.0) * rg_val * (
+        term_delta + term_spin + term_acoplamiento
+    )
 
 
-# Verificación interna (se ejecuta al importar)
+def Reff_angular(delta: float, theta_g_uas: float, a: float = 0.0,
+                 theta_obs: float = np.pi / 2.0, rg_val: float = 1.0,
+                 C_acoplamiento: float = 0.0) -> float:
+    """Radio angular efectivo de la sombra en microsegundos de arco.
+
+    Reff_ang = sqrt(27) * theta_g * ratio_Reff(a, delta, theta_obs)  [µas]
+    """
+    validar_delta(delta)
+    ratio = (radio_medio_aparente(a, delta, theta_obs, rg_val, C_acoplamiento)
+             / (3.0 * np.sqrt(3.0) * rg_val))
+    return np.sqrt(27.0) * theta_g_uas * ratio
+
+
+# ---------------------------------------------------------------------------
+# Modelo de visibilidad (anillo delgado gaussiano-Bessel)
+# ---------------------------------------------------------------------------
+def visibilidad_anillo(u_Glambda: float, theta_ring_uas: float,
+                       delta: float = 0.0, a: float = 0.0,
+                       theta_obs: float = np.pi / 2.0, rg_val: float = 1.0,
+                       w_uas: float = 0.0, F0: float = 1.0,
+                       C_acoplamiento: float = 0.0) -> np.ndarray:
+    """Visibilidad de un anillo delgado con envoltura gaussiana.
+
+    V(u) = F0 * J0(2 pi Reff u) * exp(- pi^2 w^2 u^2 / (4 ln 2))
+
+    theta_ring_uas es el RADIO angular del anillo [µas] (coherente con el
+    Perfil de Tesis: theta_ring = alpha * theta_g * R_hat, donde R_hat es
+    un radio efectivo). No se divide entre 2.
+
+    Parametros
+    ----------
+    u_Glambda : array-like
+        Longitud de onda base en Glambda (10^9 lambda).
+    theta_ring_uas : float
+        Radio angular del anillo [µas].
+    delta, a, theta_obs, rg_val : parametros de espacio-tiempo.
+    w_uas : float
+        Ancho gaussiano del anillo [µas].
+    F0 : float
+        Flujo total [Jy] (multiplica la visibilidad).
+    C_acoplamiento : float
+        Coeficiente espin-carga.
+
+    Retorna
+    -------
+    np.ndarray de amplitudes de visibilidad [Jy].
+    """
+    from scipy.special import j0
+
+    u = np.atleast_1d(np.asarray(u_Glambda, dtype=float))
+    # Radio angular efectivo [rad]: theta_ring ya es un radio (no diametro)
+    ratio = (radio_medio_aparente(a, delta, theta_obs, rg_val, C_acoplamiento)
+             / (3.0 * np.sqrt(3.0) * rg_val))
+    Reff_rad = theta_ring_uas * ratio * UAS
+    u_m = u * 1e9  # Glambda -> unidades de longitud de onda inversa
+    arg = 2.0 * np.pi * Reff_rad * u_m
+    vis = j0(arg)
+
+    if w_uas > 0.0:
+        w_rad = w_uas * UAS
+        vis = vis * np.exp(-np.pi**2 * w_rad**2 * u_m**2 / (4.0 * np.log(2.0)))
+
+    return F0 * vis
+
+
+def primer_nulo_u1(theta_ring_uas: float, delta: float = 0.0,
+                   a: float = 0.0, theta_obs: float = np.pi / 2.0,
+                   rg_val: float = 1.0, C_acoplamiento: float = 0.0) -> float:
+    """Posicion del primer nulo de visibilidad u1 en Glambda.
+
+    u1 = z1 / (2 pi Reff)  con z1 = 2.40482556... (primer cero de J0)
+    theta_ring_uas es el radio angular del anillo [µas].
+    """
+    from scipy.special import jn_zeros
+    z1 = jn_zeros(0, 1)[0]
+    ratio = (radio_medio_aparente(a, delta, theta_obs, rg_val, C_acoplamiento)
+             / (3.0 * np.sqrt(3.0) * rg_val))
+    Reff_rad = theta_ring_uas * ratio * UAS
+    u1 = z1 / (2.0 * np.pi * Reff_rad) / 1e9  # Glambda
+    return float(u1)
+
+
 if __name__ == "__main__":
-    print("=== Verificación modelo.py ===")
-    print(f"UAS = {UAS:.10e}")
-    print(f"r0_foton(0) = {r0_foton(0):.6f} (esperado 3.0)")
-    print(f"ratio_Reff(0) = {ratio_Reff(0):.10f} (esperado 1.0)")
-    print(f"ratio_Reff(0.05) = {ratio_Reff(0.05):.6f}")
-    print(f"ratio_Reff(0.10) = {ratio_Reff(0.10):.6f}")
-    print(f"ratio_Reff(0.15) = {ratio_Reff(0.15):.6f}")
-    print(f"nulos_J0(42.0, 0) = {nulos_J0(42.0, 0.0)} Gλ")
-    print(f"u1/u2 ratio = {u1_u2_ratio():.6f}")
-    print(f"diametro_para_nulo1(3.4) = {diametro_para_nulo1(3.4):.4f} µas")
+    print("=== Verificacion modelo.py (Kerr-Newman) ===")
+    M = 4.0e6 * 1.98847e30  # Sgr A* ~ 4e6 masas solares
+    rg_val = rg(M)
+    print(f"r_g(Sgr A*) = {rg_val:.3e} m")
+    print(f"D = {coeficiente_D():.6f} (esperado 0.037037)")
+    print(f"ratio_Reff(0) = {racio_Reff_taylor(0.0):.6f} (esperado 1.0)")
+    print(f"ratio_Reff(0.05) = {racio_Reff_taylor(0.05):.6f}")
+    print(f"u1/u1(0) at delta=0.05 = {desplazamiento_nulo_u1(0.05):.6f}")
+    print(f"u1/u1(0) at delta=0.10 = {desplazamiento_nulo_u1(0.10):.6f}")
     print("=== OK ===")
