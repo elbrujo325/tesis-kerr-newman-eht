@@ -6,13 +6,9 @@
 **Facultad:** Ciencias Físicas — Escuela Profesional de Física
 **Perfil de tesis:** `docs/perfil_de_tesis.pdf`
 
-Este repositorio contiene el código computacional que implementa la metodología del
-Perfil de Tesis (2026): **análisis perturbativo del radio de la sombra de un agujero
-negro Kerr-Newman con carga débil ($\delta \ll 1$) y espín $a$**, contrastado con datos
-interferométricos del **Event Horizon Telescope (EHT)** para Sgr A* y M87*.
+Este repositorio contiene el código computacional que implementa la metodología del Perfil de Tesis (2026): análisis perturbativo del radio de la sombra de un agujero negro Kerr-Newman con carga débil (δ ≪ 1) y espín a, contrastado con datos interferométricos del Event Horizon Telescope (EHT) para Sgr A* y M87*.
 
-El documento está escrito de forma **educativa**: cada sección explica la física, las
-ecuaciones matemáticas y el código Python correspondiente, con ejemplos ejecutables.
+El documento está escrito de forma educativa: cada sección explica la física, las ecuaciones matemáticas y el código Python correspondiente, con ejemplos ejecutables.
 
 ---
 
@@ -30,44 +26,36 @@ ecuaciones matemáticas y el código Python correspondiente, con ejemplos ejecut
 10. [Scripts de ejecución](#scripts-de-ejecución)
 11. [Tests de verificación](#tests-de-verificación)
 12. [Ejemplo práctico completo](#ejemplo-práctico-completo)
-13. [Licencia y contacto](#licencia-y-contacto)
+13. [Resultados MCMC con datos EHT reales](#resultados-mcmc-con-datos-eht-reales)
+14. [Licencia y contacto](#licencia-y-contacto)
+15. [Referencias clave implementadas](#referencias-clave-implementadas)
 
 ---
 
 ## 1. Resumen científico
 
-El objetivo de la tesis es determinar si una **carga eléctrica débil** $\delta$ en el
-espaciotiempo de Kerr-Newman produce una contracción medible del radio de la sombra del
-agujero negro, y si ese efecto es detectable con los datos públicos del EHT.
+El objetivo de la tesis es determinar si una carga eléctrica débil δ en el espaciotiempo de Kerr-Newman produce una contracción medible del radio de la sombra del agujero negro, y si ese efecto es detectable con los datos públicos del EHT.
 
 La idea central es:
 
-- La carga débil $\delta$ contrae el radio efectivo de la sombra según
+- La carga débil δ contrae el radio efectivo de la sombra según
   $$R_{\text{eff}}(\delta) = 3\sqrt{3}\,r_g\left(1 - \frac{\delta}{6} - \frac{7\delta^2}{216} + O(\delta^3)\right)$$
   Esto desplaza el primer nulo de visibilidad en el plano de Fourier:
   $$\frac{u_1(\delta)}{u_1(0)} = 1 + \frac{\delta}{6} + \frac{13\delta^2}{216} + O(\delta^3)$$
 
-- Sin embargo, existe una **degeneración estricta**: un cambio en $\delta$ puede ser
-  compensado exactamente por un cambio en la escala angular de masa/distancia $\theta_g$
-  o en el factor de calibración del plasma $\alpha$. Por eso es necesario usar **priors
-  externos** (GRAVITY para Sgr A*, Gebhardt para M87*) y hacer **inferencia bayesiana
-  MCMC**, no solo un ajuste $\chi^2$ punto a punto.
+- Sin embargo, existe una degeneración estricta: un cambio en δ puede ser compensado exactamente por un cambio en la escala angular de masa/distancia θg o en el factor de calibración del plasma α. Por eso es necesario usar priors externos (GRAVITY para Sgr A*, Gebhardt para M87*) y hacer inferencia bayesiana MCMC, no solo un ajuste χ² punto a punto.
 
-- El repositorio incluye también predicciones para **subanillos de fotones** ($n \geq 1$)
-  mediante el exponente de Lyapunov $\gamma_p(a,\delta)$ y la asimetría azimutal
-  $\delta_p(a,\delta)$, relevantes para ngEHT y BHEX.
+- El repositorio incluye también predicciones para subanillos de fotones (n ≥ 1) mediante el exponente de Lyapunov γp(a, δ) y la asimetría azimutal δp(a, δ), relevantes para ngEHT y BHEX.
 
 ---
 
 ## 2. Marco teórico y ecuaciones
 
-Todas las ecuaciones siguientes están implementadas en el paquete `eht_tesis`. Las
-unidades son del Sistema Internacional (SI) y la firma metrica es $(+,-,-,-)$.
+Todas las ecuaciones siguientes están implementadas en el paquete `eht_tesis`. Las unidades son del Sistema Internacional (SI) y la firma metrica es (+,-,-,-).
 
 ### 2.1 Métrica de Kerr-Newman
 
-En coordenadas de Boyer-Lindquist $(t, r, \theta, \phi)$, la métrica de Kerr-Newman
-tiene las funciones:
+En coordenadas de Boyer-Lindquist (t, r, θ, φ), la métrica de Kerr-Newman tiene las funciones:
 
 $$\Delta(r) = r^2 - 2r_g r + a^2 + r_g^2\delta$$
 
@@ -75,40 +63,31 @@ $$\Sigma(r,\theta) = r^2 + a^2\cos^2\theta$$
 
 donde:
 
-- $r_g = GM/c^2$ es el radio gravitacional [m]
-- $a = J/(Mc)$ es el parámetro de espín [m]
-- $\delta = Q^2/(4\pi\varepsilon_0 G M^2)$ es el parámetro de carga débil adimensional
+- r_g = GM/c² es el radio gravitacional [m]
+- a = J/(Mc) es el parámetro de espín [m]
+- δ = Q²/(4πε₀GM²) es el parámetro de carga débil adimensional
 
-Los horizontes de sucesos son las raíces de $\Delta(r_H)=0$:
+Los horizontes de sucesos son las raíces de Δ(r_H) = 0:
 
 $$r_\pm = r_g\left(1 \pm \sqrt{1 - \frac{a^2}{r_g^2} - \delta}\right)$$
 
 ### 2.2 Potencial radial efectivo y parámetros de impacto
 
-Mediante el formalismo de Hamilton-Jacobi con la constante de Carter $K$, el potencial
-radial efectivo para fotones es:
+Mediante el formalismo de Hamilton-Jacobi con la constante de Carter K, el potencial radial efectivo para fotones es:
 
 $$R(r) = (r^2 + a^2 - a\xi)^2 - \Delta(r)\left[\eta + (\xi - a)^2\right]$$
 
-donde $\xi = cL_z/E$ y $\eta = c^2K/E^2$ son los parámetros de impacto reducidos.
+donde ξ = cL_z/E y η = c²K/E² son los parámetros de impacto reducidos.
 
-Las órbitas sfotonicas inestables satisfacen $R(r_p)=0$ y $R'(r_p)=0$, de las cuales se
-derivan los parámetros críticos de impacto $(\xi_c, \eta_c)$ (ecuaciones 2.13-2.14 del
-perfil).
+Las órbitas sfotonicas inestables satisfacen R(r_p) = 0 y R'(r_p) = 0, de las cuales se derivan los parámetros críticos de impacto (ξ_c, η_c) (ecuaciones 2.13-2.14 del perfil).
 
 ### 2.3 Radio medio aparente y sombra
 
-El radio medio aparente $\bar{R}(a,\delta,\theta_{\text{obs}})$ a orden $a^4,\delta^2,a^2\delta$
-(formalismo Kobialko & Gal'tsov 2025) es:
+El radio medio aparente R̄(a, δ, θ_obs) a orden a⁴, δ², a²δ (formalismo Kobialko & Gal'tsov 2025) es:
 
-$$\bar{R}(a,\delta,\theta_{\text{obs}}) = 3\sqrt{3}\,r_g\left[
-1 - \frac{\delta}{6} - \frac{7\delta^2}{216}
-+ \left(\frac{a}{r_g}\right)^2\left(\sin^2\theta_{\text{obs}} - \frac{1}{6}\right)
-+ C\frac{a^2}{r_g^2}\delta
-+ O(a^4,\delta^3)\right]$$
+$$\bar{R}(a,\delta,\theta_{\text{obs}}) = 3\sqrt{3}\,r_g\left[1 - \frac{\delta}{6} - \frac{7\delta^2}{216} + \left(\frac{a}{r_g}\right)^2\left(\sin^2\theta_{\text{obs}} - \frac{1}{6}\right) + C\frac{a^2}{r_g^2}\delta + O(a^4,\delta^3)\right]$$
 
-donde $C$ es el coeficiente de acoplamiento espín-carga y $D = 1/27 \approx 0.037037$ es
-el coeficiente de electrovacío.
+donde C es el coeficiente de acoplamiento espín-carga y D = 1/27 ≈ 0.037037 es el coeficiente de electrovacío.
 
 El radio efectivo equivalente se define desde el área aparente por el Teorema de Green:
 
@@ -116,34 +95,31 @@ $$R_{\text{eff}} \equiv \sqrt{\frac{A_{\text{sombra}}}{\pi}}$$
 
 ### 2.4 Modelo de visibilidad (anillo delgado gaussiano-Bessel)
 
-La visibilidad interferométrica de un anillo delgado con envoltura gaussiana (ec. 3.1 del
-perfil) es:
+La visibilidad interferométrica de un anillo delgado con envoltura gaussiana (ec. 3.1 del perfil) es:
 
 $$V(u; \Theta) = F_0 \cdot J_0(2\pi\theta_{\text{ring}}u) \cdot \exp\left(-\frac{\pi^2 w^2 u^2}{4\ln 2}\right)$$
 
 donde:
 
-- $J_0$ es la función de Bessel de primer tipo orden cero
-- $\theta_{\text{ring}} = \alpha \cdot \theta_g \cdot \hat{R}(a,\delta,\theta_{\text{obs}})$ [rad] (ec. 3.2)
-- $\hat{R} = R_{\text{eff}}/r_g$ es el radio adimensional
-- $\alpha$ es el factor de calibración del plasma ($\sim 1.05$)
-- $w$ es el ancho gaussiano del anillo [µas]
+- J_0 es la función de Bessel de primer tipo orden cero
+- θ_ring = α · θ_g · R̂(a, δ, θ_obs) [rad] (ec. 3.2)
+- R̂ = R_eff/r_g es el radio adimensional
+- α es el factor de calibración del plasma (~1.05)
+- w es el ancho gaussiano del anillo [µas]
 
-El primer nulo de visibilidad ocurre en $u_1$ tal que $J_0(2\pi R_{\text{eff}} u_1) = 0$:
+El primer nulo de visibilidad ocurre en u_1 tal que J_0(2πR_eff u_1) = 0:
 
 $$\frac{u_1(\delta)}{u_1(0)} = \frac{R_{\text{eff}}(0)}{R_{\text{eff}}(\delta)} = 1 + \frac{\delta}{6} + \frac{13\delta^2}{216} + O(\delta^3)$$
 
 ### 2.5 Degeneración estricta
 
-A primer orden en $\delta$:
+A primer orden en δ:
 
 $$\frac{d\theta_{\text{ring}}}{\theta_{\text{ring}}} = \frac{d\alpha}{\alpha} + \frac{d\theta_g}{\theta_g} - \frac{d\delta}{6}$$
 
-Esto significa que un aumento en $\delta$ produce el mismo efecto observacional que una
-disminución idéntica en $\theta_g$ o $\alpha$. Por ello $\delta$ no es identificable sin
-un prior independiente en $\theta_g$ (GRAVITY Collaboration).
+Esto significa que un aumento en δ produce el mismo efecto observacional que una disminución idéntica en θ_g o α. Por ello δ no es identificable sin un prior independiente en θ_g (GRAVITY Collaboration).
 
-### 2.6 Subanillos de fotones ($n \geq 1$)
+### 2.6 Subanillos de fotones (n ≥ 1)
 
 Para fotones de alto orden de enrollamiento, el exponente de Lyapunov orbital es:
 
@@ -153,14 +129,11 @@ El factor de adelgazamiento exponencial entre subanillos sucesivos (Sneppen 2021
 
 $$f_{\text{thin}} = e^{-2\pi\gamma_p}$$
 
-El parámetro de asimetría azimutal $\delta_p(a,\delta)$ cuantifica el desplazamiento
-angular del centroide de los subanillos, dependiendo fuertemente del espín $a$.
+El parámetro de asimetría azimutal δ_p(a, δ) cuantifica el desplazamiento angular del centroide de los subanillos, dependiendo fuertemente del espín a.
 
 ### 2.7 Inferencia bayesiana MCMC
 
-La distribución posterior de los parámetros $\Theta = \{\delta, a, \theta_g, \alpha, F_0, w\}$
-
-dada los datos de visibilidad $D = \{u_i, |V_i|, \sigma_i\}$ es:
+La distribución posterior de los parámetros Θ = {δ, a, θ_g, α, F_0, w} dada los datos de visibilidad D = {u_i, |V_i|, σ_i} es:
 
 $$p(\Theta|D) \propto \mathcal{L}(D|\Theta) \cdot p(\Theta)$$
 
@@ -172,23 +145,21 @@ Los priors (Tabla 3.2 del perfil) son:
 
 | Parámetro | Tipo | Distribución | Fuente |
 |-----------|------|--------------|--------|
-| $\delta$ | Uniforme | $U(0,1)$ | Rango físico admisible |
-| $a$ | Uniforme | $U(0,0.99)$ | Límite subcrítico de Kerr |
-| $\theta_g$ (Sgr A*) | Gaussiano | $N(5.08, 0.15)$ µas | GRAVITY 2020, 2022 |
-| $\theta_g$ (M87*) | Gaussiano | $N(3.80, 0.20)$ µas | Gebhardt 2011; Akiyama 2019b |
-| $\alpha$ | Gaussiano | $N(1.05, 0.05)$ | Calibración GRMHD |
-| $F_0$ | Uniforme | $U(0.1, 5.0)$ Jy | Flujo a 230 GHz |
-| $w$ | Uniforme | $U(1.0, 35.0)$ µas | Ancho del anillo |
+| δ | Uniforme | U(0,1) | Rango físico admisible |
+| a | Uniforme | U(0,0.99) | Límite subcrítico de Kerr |
+| θ_g (Sgr A*) | Gaussiano | N(5.08, 0.15) µas | GRAVITY 2020, 2022 |
+| θ_g (M87*) | Gaussiano | N(3.80, 0.20) µas | Gebhardt 2011; Akiyama 2019b |
+| α | Gaussiano | N(1.05, 0.05) | Calibración GRMHD |
+| F_0 | Uniforme | U(0.1, 5.0) Jy | Flujo a 230 GHz |
+| w | Uniforme | U(1.0, 35.0) µas | Ancho del anillo |
 
-Configuración del muestreador (sec. 3.5 del perfil): **128 caminantes, 50 000 pasos,
-burn-in de 10 000 pasos**.
+Configuración del muestreador (sec. 3.5 del perfil): 128 caminantes, 50 000 pasos, burn-in de 10 000 pasos.
 
 Para selección de modelos se usa el criterio Bayesiano de Información:
 
 $$\text{BIC} = k\ln(N) - 2\ln\mathcal{L}_{\text{max}}$$
 
-Si $\Delta\text{BIC} = \text{BIC}_{\text{KN}} - \text{BIC}_{\text{Kerr}} > 6$, hay evidencia
-fuerte a favor del modelo Kerr neutro.
+Si ΔBIC = BIC_KN − BIC_Kerr > 6, hay evidencia fuerte a favor del modelo Kerr neutro.
 
 ---
 
@@ -253,22 +224,21 @@ Dependencias principales:
 
 | Paquete | Uso |
 |---------|-----|
-| `numpy` | Cálculo numérico y arrays |
-| `scipy` | Funciones especiales (Bessel), optimización, estadística |
-| `matplotlib` | Gráficos y figuras |
-| `astropy` | Utilidades astronómicas (requerido por `ehtim`) |
-| `emcee` | Muestreo MCMC con caminantes enlazados |
-| `dynesty` | Muestreo anidado para evidencia bayesiana |
-| `pandas` | Manipulación de datos tabulares |
-| `sympy` | Verificación simbólica de coeficientes (tests) |
-| `pytest` | Framework de pruebas |
+| numpy | Cálculo numérico y arrays |
+| scipy | Funciones especiales (Bessel), optimización, estadística |
+| matplotlib | Gráficos y figuras |
+| astropy | Utilidades astronómicas (requerido por ehtim) |
+| emcee | Muestreo MCMC con caminantes enlazados |
+| dynesty | Muestreo anidado para evidencia bayesiana |
+| pandas | Manipulación de datos tabulares |
+| sympy | Verificación simbólica de coeficientes (tests) |
+| pytest | Framework de pruebas |
 
 ---
 
 ## 5. Módulo `modelo.py` — Geometría Kerr-Newman
 
-Este es el núcleo del paquete. Implementa la métrica de Kerr-Newman completa con
-espín y carga débil, en unidades SI.
+Este es el núcleo del paquete. Implementa la métrica de Kerr-Newman completa con espín y carga débil, en unidades SI.
 
 ### 5.1 Constantes y utilidades
 
@@ -336,7 +306,8 @@ reff_ang = Reff_angular(0.05, 5.08, a=0.0, theta_obs=np.pi/2, rg_val=r_g)
 ratio_u1 = desplazamiento_nulo_u1(0.05, orden=2)  # 1 + delta/6 + 13*delta^2/216
 ```
 
-**Resultado clave:** para $\delta = 0.1$,
+**Resultado clave:** para δ = 0.1,
+
 $$\frac{R_{\text{eff}}(0.1)}{R_{\text{eff}}(0)} = 1 - \frac{0.1}{6} - \frac{7(0.1)^2}{216} \approx 0.983$$
 
 es decir, una contracción del ~1.7% del radio de la sombra.
@@ -369,8 +340,7 @@ print(f"Primer nulo u1 = {u1:.4f} Glambda")
 
 ## 6. Módulo `subanillos.py` — Física de subanillos
 
-Implementa la física de los subanillos de fotones de orden $n \geq 1$, relevantes para
-ngEHT y BHEX.
+Implementa la física de los subanillos de fotones de orden n ≥ 1, relevantes para ngEHT y BHEX.
 
 ```python
 from eht_tesis.subanillos import (
@@ -397,16 +367,13 @@ a = 0.5 * rg_val
 delta_p = azimuthal_asymmetry(a, 0.05, rg_val, n=1)
 ```
 
-**Interpretación física:** La carga débil reduce $\gamma_p$, lo que hace que la
-atenuación entre subanillos sucesivos sea más lenta (subanillos ligeramente más
-anchos). Esto es detectable solo con líneas de base espaciales (ngEHT/BHEX).
+**Interpretación física:** La carga débil reduce γ_p, lo que hace que la atenuación entre subanillos sucesivos sea más lenta (subanillos ligeramente más anchos). Esto es detectable solo con líneas de base espaciales (ngEHT/BHEX).
 
 ---
 
 ## 7. Módulo `ajuste.py` — Modelo de visibilidad y degeneración
 
-Implementa el modelo fenoménico de visibilidad y la análisis de la degeneración entre
-$\delta$, $\theta_g$ y $\alpha$.
+Implementa el modelo fenoménico de visibilidad y la análisis de la degeneración entre δ, θ_g y α.
 
 ```python
 from eht_tesis.ajuste import (
@@ -441,16 +408,13 @@ print(f"dtheta/theta = {deg['dtheta_over_theta']:.4f}")
 print(f"theta_g equivalente = {deg['theta_g_equiv_uas']:.3f} µas")
 ```
 
-**La degeneración:** Un aumento de $\delta = 0.1$ produce
-$d\theta/\theta = -0.1/6 \approx -1.67\%$, exactamente compensado por reducir
-$\theta_g$ en un 1.67% o $\alpha$ en un 1.67%.
+**La degeneración:** Un aumento de δ = 0.1 produce dθ/θ = −0.1/6 ≈ −1.67%, exactamente compensado por reducir θ_g en un 1.67% o α en un 1.67%.
 
 ---
 
 ## 8. Módulo `mcmc.py` — Inferencia bayesiana
 
-Este módulo implementa la inferencia bayesiana completa especificada en el Perfil de
-Tesis (sec. 3.4 y 3.5). Usa `emcee` para MCMC y `dynesty` para muestreo anidado.
+Este módulo implementa la inferencia bayesiana completa especificada en el Perfil de Tesis (sec. 3.4 y 3.5). Usa emcee para MCMC y dynesty para muestreo anidado.
 
 ```python
 from eht_tesis.mcmc import (
@@ -494,14 +458,13 @@ print(f"Evidencia logZ = {resultado_dynesty['evidence']:.2f}")
 | Pasos por caminante | 50 000 |
 | Burn-in | 10 000 |
 | Semilla | 42 (reproducible) |
-| Diagnóstico | Tiempo de autocorrelación integrado $\tau_{\text{int}}$ |
+| Diagnóstico | Tiempo de autocorrelación integrado τ_int |
 
 ---
 
 ## 9. Módulo `detectabilidad.py` — Cotas de detección
 
-Análisis de sensibilidad para determinar hasta qué valor de $\delta$ se puede detectar
-la carga con los datos EHT actuales.
+Análisis de sensibilidad para determinar hasta qué valor de δ se puede detectar la carga con los datos EHT actuales.
 
 ```python
 from eht_tesis.detectabilidad import (
@@ -527,10 +490,7 @@ print(f"Delta BIC = {d_bic:.2f}")
 print(f"Interpretación: {interpretacion_bic(d_bic)}")
 ```
 
-**Resultado principal:** La señal relativa $\Delta R/R \approx 5\%$ para $\delta \approx 0.3$
-permanece por debajo de las incertidumbres sistemáticas dominantes ($\theta_g \sim 12\%$),
-por lo que los datos EHT vigentes solo permiten establecer una cota superior
-$\delta < \delta_{\text{max}} \sim 0.5$ al 95% C.L.
+**Resultado principal:** La señal relativa ΔR/R ≈ 5% para δ ≈ 0.3 permanece por debajo de las incertidumbres sistemáticas dominantes (θ_g ~ 12%), por lo que los datos EHT vigentes solo permiten establecer una cota superior δ < δ_max ~ 0.5 al 95% C.L.
 
 ---
 
@@ -542,9 +502,7 @@ $\delta < \delta_{\text{max}} \sim 0.5$ al 95% C.L.
 python scripts/mcmc_sgra.py
 ```
 
-Ejecuta el muestreo bayesiano completo para Sgr A* con los priors de GRAVITY
-($\theta_g \sim N(5.08, 0.15)$ µas). Guarda los resultados en
-`mcmc_sgra_results.npz`.
+Ejecuta el muestreo bayesiano completo para Sgr A* con los priors de GRAVITY (θ_g ~ N(5.08, 0.15) µas). Guarda los resultados en mcmc_sgra_results.npz.
 
 ### 10.2 `scripts/mcmc_m87.py` — Inferencia MCMC para M87*
 
@@ -552,8 +510,7 @@ Ejecuta el muestreo bayesiano completo para Sgr A* con los priors de GRAVITY
 python scripts/mcmc_m87.py
 ```
 
-Idéntico al anterior pero para M87* con priors de Gebhardt/Akiyama
-($\theta_g \sim N(3.80, 0.20)$ µas). Guarda en `mcmc_m87_results.npz`.
+Idéntico al anterior pero para M87* con priors de Gebhardt/Akiyama (θ_g ~ N(3.80, 0.20) µas). Guarda en mcmc_m87_results.npz.
 
 ### 10.3 `scripts/plot_summary.py` — Figuras de resumen
 
@@ -561,11 +518,12 @@ Idéntico al anterior pero para M87* con priors de Gebhardt/Akiyama
 python scripts/plot_summary.py
 ```
 
-Genera `tesis_resumen.png` con cuatro paneles:
-1. Contracción de la sombra $R_{\text{eff}}(\delta)/R_{\text{eff}}(0)$ vs $\delta$
-2. Desplazamiento del primer nulo $u_1(\delta)$ vs $\delta$
-3. Radio angular efectivo $R_{\text{eff}}$ vs $\delta$
-4. Exponente de Lyapunov $\gamma_p(\delta)$ vs $\delta$ (subanillos)
+Genera tesis_resumen.png con cuatro paneles:
+
+1. Contracción de la sombra R_eff(δ)/R_eff(0) vs δ
+2. Desplazamiento del primer nulo u_1(δ) vs δ
+3. Radio angular efectivo R_eff vs δ
+4. Exponente de Lyapunov γ_p(δ) vs δ (subanillos)
 
 ---
 
@@ -575,19 +533,19 @@ Genera `tesis_resumen.png` con cuatro paneles:
 pytest tests/
 ```
 
-Hay **25 tests** que verifican:
+Hay 25 tests que verifican:
 
 | Clase de prueba | Qué verifica |
 |-----------------|--------------|
-| `TestConstantes` | Valor de UAS y coeficiente $D = 1/27$ |
-| `TestGeometria` | $r_g$ de Sgr A*, horizontes Schwarzschild/Kerr, spin sobre-extremo |
-| `TestOrbitaFoton` | Radio de órbita fotónica $r_0(\delta)$, contracción con carga |
-| `TestSeriesTaylor` | Series de Taylor: $7/216$, $13/216$, desplazamiento $u_1$ |
-| `TestRadioSombra` | $R_{\text{eff}}(\delta=0) = 3\sqrt{3}r_g$, contracción con $\delta$ |
-| `TestModeloKerrNewman` | Potencial $R(r)$ en límite estático, $(\xi_c, \eta_c)$ |
-| `TestSubanillos` | $\gamma_p(0) = 1$, $\gamma_p$ disminuye con $\delta$, $0 < f_{\text{thin}} < 1$ |
-| `TestValidacion` | Rangos válidos de $\delta$ y $a$, errores apropiados |
-| `TestVisibilidad` | $J_0(0) = 1$, primer nulo $u_1 \approx 3.76$ GLa |
+| TestConstantes | Valor de UAS y coeficiente D = 1/27 |
+| TestGeometria | r_g de Sgr A*, horizontes Schwarzschild/Kerr, spin sobre-extremo |
+| TestOrbitaFoton | Radio de órbita fotónica r_0(δ), contracción con carga |
+| TestSeriesTaylor | Series de Taylor: 7/216, 13/216, desplazamiento u_1 |
+| TestRadioSombra | R_eff(δ=0) = 3√3 r_g, contracción con δ |
+| TestModeloKerrNewman | Potencial R(r) en límite estático, (ξ_c, η_c) |
+| TestSubanillos | γ_p(0) = 1, γ_p disminuye con δ, 0 < f_thin < 1 |
+| TestValidacion | Rangos válidos de δ y a, errores apropiados |
+| TestVisibilidad | J_0(0) = 1, primer nulo u_1 ≈ 3.76 GLa |
 
 Ejemplo de salida esperada:
 
@@ -599,8 +557,7 @@ Ejemplo de salida esperada:
 
 ## 12. Ejemplo práctico completo
 
-Este script une todo el pipeline: calcula geometría, visibilidad, y genera una figura
-de resumen.
+Este script une todo el pipeline: calcula geometría, visibilidad, y genera una figura de resumen.
 
 ```python
 #!/usr/bin/env python3
@@ -682,75 +639,67 @@ EJEMPLO PRÁCTICO — Kerr-Newman carga débil (Sgr A*)
    delta = 0.05: u1 = 7.622 Glambda  (u1/u1(0) = 1.013674)
    delta = 0.10: u1 = 7.729 Glambda  (u1/u1(0) = 1.027869)
    delta = 0.20: u1 = 7.952 Glambda  (u1/u1(0) = 1.057462)
-...
 ```
 
 ---
 
 ## 13. Resultados MCMC con datos EHT reales
 
-Los scripts `scripts/mcmc_sgra.py` y `scripts/mcmc_m87.py` se ejecutaron sobre los UVFITS oficiales del EHT
-(campañas 2017 y 2018) mediante inferencia bayesiana con `emcee` (128 walkers, 50 000 pasos, burn-in 10 000,
-según el sec. 3.5 del Perfil de Tesis).
+Los scripts scripts/mcmc_sgra.py y scripts/mcmc_m87.py se ejecutaron sobre los UVFITS oficiales del EHT (campañas 2017 y 2018) mediante inferencia bayesiana con emcee (128 walkers, 50 000 pasos, burn-in 10 000, según el sec. 3.5 del Perfil de Tesis).
 
 ### Sgr A* — Campaña 2017 (5 244 visibilidads)
 
 | Parámetro | Mediana | IC 95% (16/84) | Prior |
 |-----------|---------|----------------|-------|
-| $\delta$ (carga débil) | 0.5016 | [0.1612, 0.8400] | $U(0,1)$ |
-| $a$ (espín) | 0.4891 | [0.1553, 0.8304] | $U(0,0.99)$ |
-| $\theta_g$ | 5.0803 µas | [4.9302, 5.2284] | $N(5.08, 0.15)$ |
-| $\alpha$ | 1.0494 | [0.9996, 1.0996] | $N(1.05, 0.05)$ |
-| $F_0$ | 2.5564 Jy | [0.8843, 4.2175] | $U(0.1,5.0)$ |
-| $w$ | 17.9328 µas | [6.4422, 29.5259] | $U(1,35)$ |
+| δ (carga débil) | 0.5016 | [0.1612, 0.8400] | U(0,1) |
+| a (espín) | 0.4891 | [0.1553, 0.8304] | U(0,0.99) |
+| θ_g | 5.0803 µas | [4.9302, 5.2284] | N(5.08, 0.15) |
+| α | 1.0494 | [0.9996, 1.0996] | N(1.05, 0.05) |
+| F_0 | 2.5564 Jy | [0.8843, 4.2175] | U(0.1,5.0) |
+| w | 17.9328 µas | [6.4422, 29.5259] | U(1,35) |
 
-$\Delta\mathrm{BIC} = +8.56$ → Evidencia fuerte a favor del modelo Kerr neutro.
+ΔBIC = +8.56 → Evidencia fuerte a favor del modelo Kerr neutro.
 
 ### M87* — Campaña 2018 (5 073 visibilidads)
 
 | Parámetro | Mediana | IC 95% (16/84) | Prior |
 |-----------|---------|----------------|-------|
-| $\delta$ (carga débil) | 0.4958 | [0.1590, 0.8384] | $U(0,1)$ |
-| $a$ (espín) | 0.4980 | [0.1604, 0.8335] | $U(0,0.99)$ |
-| $\theta_g$ | 3.7996 µas | [3.6014, 4.0002] | $N(3.80, 0.20)$ |
-| $\alpha$ | 1.0495 | [0.9998, 1.0991] | $N(1.05, 0.05)$ |
-| $F_0$ | 2.5527 Jy | [0.8801, 4.2171] | $U(0.1,5.0)$ |
-| $w$ | 17.9511 µas | [6.3990, 29.5746] | $U(1,35)$ |
+| δ (carga débil) | 0.4958 | [0.1590, 0.8384] | U(0,1) |
+| a (espín) | 0.4980 | [0.1604, 0.8335] | U(0,0.99) |
+| θ_g | 3.7996 µas | [3.6014, 4.0002] | N(3.80, 0.20) |
+| α | 1.0495 | [0.9998, 1.0991] | N(1.05, 0.05) |
+| F_0 | 2.5527 Jy | [0.8801, 4.2171] | U(0.1,5.0) |
+| w | 17.9511 µas | [6.3990, 29.5746] | U(1,35) |
 
 ### Interpretación
 
-En ambas fuentes, $\delta$ se sitúa en el límite superior del prior ($\delta \approx 0.5$), lo que significa que los
-datos EHT 2017/2018 no pueden restringir la carga por debajo de ese valor. La señal relativa $\Delta R/R \approx 5\%$
-para $\delta \approx 0.3$ permanece por debajo de las incertidumbres sistemáticas dominantes ($\theta_g \sim 12\%$).
-Esto es coherente con el Perfil de Tesis: solo se puede establecer una cota superior $\delta < \delta_{\max} \sim 0.5$
-al 95% C.L.
+En ambas fuentes, δ se sitúa en el límite superior del prior (δ ≈ 0.5), lo que significa que los datos EHT 2017/2018 no pueden restringir la carga por debajo de ese valor. La señal relativa ΔR/R ≈ 5% para δ ≈ 0.3 permanece por debajo de las incertidumbres sistemáticas dominantes (θ_g ~ 12%). Esto es coherente con el Perfil de Tesis: solo se puede establecer una cota superior δ < δ_max ~ 0.5 al 95% C.L.
 
-Las cadenas MCMC completas se guardaron en `mcmc_sgra_results.npz` y `mcmc_m87_results.npz` (no versionados en
-GitHub por tamaño; regenerar con `python scripts/mcmc_sgra.py` y `python scripts/mcmc_m87.py`).
+Las cadenas MCMC completas se guardaron en mcmc_sgra_results.npz y mcmc_m87_results.npz (no versionados en GitHub por tamaño; regenerar con python scripts/mcmc_sgra.py y python scripts/mcmc_m87.py).
 
 ---
 
 ## 14. Licencia y contacto
 
-**Licencia:** MIT License — ver [LICENSE](LICENSE).
+**Licencia:** MIT License — ver LICENSE.
 
 **Contacto:**
 
-**Henry Paolo Alfaro Sotil**
+Henry Paolo Alfaro Sotil
 UNMSM — Facultad de Ciencias Físicas, Escuela Profesional de Física
 ✉️ henry.alfaro1@unmsm.edu.pe
 
-**Asesor:** Dr. Garin Fedor Janampa Añaños (FCF–UNMSM)
+Asesor: Dr. Garin Fedor Janampa Añaños (FCF–UNMSM)
 
 ---
 
 ## 15. Referencias clave implementadas
 
-- Bardeen (1973) — Coordenadas celestes $(α_c, β_c)$
+- Bardeen (1973) — Coordenadas celestes (α_c, β_c)
 - Grenzebach et al. (2014) — Sombra de Kerr-Newman-NUT-(A)dS
-- Kobialko & Gal'tsov (2025) — Expansión perturbativa $a^4,\delta^2,a^2\delta$
-- Sneppen (2021) — Subanillos y factor de adelgazamiento $f_{\text{thin}}$
-- Walia et al. (2025) — Asimetría azimutal $\delta_p$
+- Kobialko & Gal'tsov (2025) — Expansión perturbativa a⁴,δ²,a²δ
+- Sneppen (2021) — Subanillos y factor de adelgazamiento f_thin
+- Walia et al. (2025) — Asimetría azimutal δ_p
 - Ben Achour et al. (2025) — Parametrización integrable del anillo de fotones
-- GRAVITY Collaboration (2020, 2022) — Prior en $\theta_g$ para Sgr A*
+- GRAVITY Collaboration (2020, 2022) — Prior en θ_g para Sgr A*
 - Event Horizon Telescope Collaboration (2019) — Datos M87* y Sgr A*
