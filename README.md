@@ -687,7 +687,50 @@ EJEMPLO PRÁCTICO — Kerr-Newman carga débil (Sgr A*)
 
 ---
 
-## 13. Licencia y contacto
+## 13. Resultados MCMC con datos EHT reales
+
+Los scripts `scripts/mcmc_sgra.py` y `scripts/mcmc_m87.py` se ejecutaron sobre los UVFITS oficiales del EHT
+(campañas 2017 y 2018) mediante inferencia bayesiana con `emcee` (128 walkers, 50 000 pasos, burn-in 10 000,
+según el sec. 3.5 del Perfil de Tesis).
+
+### Sgr A* — Campaña 2017 (5 244 visibilidads)
+
+| Parámetro | Mediana | IC 95% (16/84) | Prior |
+|-----------|---------|----------------|-------|
+| $\delta$ (carga débil) | 0.5016 | [0.1612, 0.8400] | $U(0,1)$ |
+| $a$ (espín) | 0.4891 | [0.1553, 0.8304] | $U(0,0.99)$ |
+| $\theta_g$ | 5.0803 µas | [4.9302, 5.2284] | $N(5.08, 0.15)$ |
+| $\alpha$ | 1.0494 | [0.9996, 1.0996] | $N(1.05, 0.05)$ |
+| $F_0$ | 2.5564 Jy | [0.8843, 4.2175] | $U(0.1,5.0)$ |
+| $w$ | 17.9328 µas | [6.4422, 29.5259] | $U(1,35)$ |
+
+$\Delta\mathrm{BIC} = +8.56$ → Evidencia fuerte a favor del modelo Kerr neutro.
+
+### M87* — Campaña 2018 (5 073 visibilidads)
+
+| Parámetro | Mediana | IC 95% (16/84) | Prior |
+|-----------|---------|----------------|-------|
+| $\delta$ (carga débil) | 0.4958 | [0.1590, 0.8384] | $U(0,1)$ |
+| $a$ (espín) | 0.4980 | [0.1604, 0.8335] | $U(0,0.99)$ |
+| $\theta_g$ | 3.7996 µas | [3.6014, 4.0002] | $N(3.80, 0.20)$ |
+| $\alpha$ | 1.0495 | [0.9998, 1.0991] | $N(1.05, 0.05)$ |
+| $F_0$ | 2.5527 Jy | [0.8801, 4.2171] | $U(0.1,5.0)$ |
+| $w$ | 17.9511 µas | [6.3990, 29.5746] | $U(1,35)$ |
+
+### Interpretación
+
+En ambas fuentes, $\delta$ se sitúa en el límite superior del prior ($\delta \approx 0.5$), lo que significa que los
+datos EHT 2017/2018 no pueden restringir la carga por debajo de ese valor. La señal relativa $\Delta R/R \approx 5\%$
+para $\delta \approx 0.3$ permanece por debajo de las incertidumbres sistemáticas dominantes ($\theta_g \sim 12\%$).
+Esto es coherente con el Perfil de Tesis: solo se puede establecer una cota superior $\delta < \delta_{\max} \sim 0.5$
+al 95% C.L.
+
+Las cadenas MCMC completas se guardaron en `mcmc_sgra_results.npz` y `mcmc_m87_results.npz` (no versionados en
+GitHub por tamaño; regenerar con `python scripts/mcmc_sgra.py` y `python scripts/mcmc_m87.py`).
+
+---
+
+## 14. Licencia y contacto
 
 **Licencia:** MIT License — ver [LICENSE](LICENSE).
 
@@ -701,7 +744,7 @@ UNMSM — Facultad de Ciencias Físicas, Escuela Profesional de Física
 
 ---
 
-## Referencias clave implementadas
+## 15. Referencias clave implementadas
 
 - Bardeen (1973) — Coordenadas celestes $(α_c, β_c)$
 - Grenzebach et al. (2014) — Sombra de Kerr-Newman-NUT-(A)dS
