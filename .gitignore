@@ -58,6 +58,11 @@ tesis-latex/*.synctex.gz
 tesis-latex/*.fls
 tesis-latex/*.fdb_latexmk
 *.npz
+
+# Allow specific result files
+!mcmc_sgra_results.npz
+!mcmc_m87_results.npz
+
 comparacion_schwarzschild_vs_kerr_newman.png
 *.png
 
