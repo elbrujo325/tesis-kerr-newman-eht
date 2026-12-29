@@ -7,3 +7,4 @@ dynesty>=1.0
 pandas>=2.0
 sympy>=1.12
 pytest>=7.0
+ehtim>=0.5

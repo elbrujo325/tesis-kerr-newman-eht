@@ -18,34 +18,40 @@ from eht_tesis.modelo import visibilidad_anillo
 
 
 def load_data_m87() -> tuple:
-    """Carga visibilidades M87* 2018 o genera sintéticas."""
+    """Carga visibilidades REALES de M87* 2018 desde data/.
+
+    Requiere que el archivo UVFITS exista. Si no existe, falla con error claro.
+    """
     ruta = ("data/M87/2018_polarized/uvfits/"
             "L2V1_M87_2018_111_b1_hops_netcal_10s_StokesI.uvfits")
-    if os.path.exists(ruta):
-        try:
-            import ehtim as eh
-            obs = eh.obsdata.load_uvfits(ruta)
-            d = obs.data
-            u = np.asarray(d["u"], float)
-            v = np.asarray(d["v"], float)
-            vis = np.asarray(d["vis"], complex)
-            sigma = np.asarray(d["sigma"], float)
-            amp = np.abs(vis)
-            u_gl = np.sqrt(u**2 + v**2) / 1e9
-            mask = (np.isfinite(u_gl) & np.isfinite(amp) & np.isfinite(sigma)
-                    & (sigma > 0) & (u_gl >= 0))
-            return u_gl[mask] * 1e9, amp[mask], sigma[mask]
-        except Exception as exc:
-            print(f"  [WARN] No se pudo leer UVFITS: {exc}. Usando datos sintéticos.")
 
-    # Datos sintéticos alrededor del primer nulo (M87* ~ 21 µas)
-    rng = np.random.default_rng(42)
-    u_gl = np.linspace(0.5, 8.0, 400)
-    theta_ring = 21.0
-    V_true = np.abs(visibilidad_anillo(u_gl, theta_ring, delta=0.0))
-    sigma = V_true * 0.05
-    amp = V_true + rng.normal(0, sigma)
-    return u_gl, amp, sigma
+    if not os.path.exists(ruta):
+        raise FileNotFoundError(
+            f"No se encontró el UVFITS real de M87*: {ruta}\n"
+            "Descarga los datos oficiales del EHT y colócalos en data/."
+        )
+
+    try:
+        import ehtim as eh
+    except ImportError as exc:
+        raise ImportError(
+            "ehtim no está instalado. Ejecutar: pip install ehtim"
+        ) from exc
+
+    print(f"Cargando UVFITS real: {ruta}")
+    obs = eh.obsdata.load_uvfits(ruta)
+    d = obs.data
+    u = np.asarray(d["u"], float)
+    v = np.asarray(d["v"], float)
+    vis = np.asarray(d["vis"], complex)
+    sigma = np.asarray(d["sigma"], float)
+    amp = np.abs(vis)
+    u_gl = np.sqrt(u**2 + v**2) / 1e9
+
+    mask = (np.isfinite(u_gl) & np.isfinite(amp) & np.isfinite(sigma)
+            & (sigma > 0) & (u_gl >= 0))
+
+    return u_gl[mask] * 1e9, amp[mask], sigma[mask]
 
 
 def main():
