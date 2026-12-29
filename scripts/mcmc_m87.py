@@ -11,10 +11,14 @@ Priors (Tabla 3.2 del Perfil de Tesis):
 from __future__ import annotations
 
 import os
+from pathlib import Path
 import numpy as np
 
 from eht_tesis.mcmc import run_emcee, PRIORS_M87, PARAM_ORDER, lnlikelihood
 from eht_tesis.modelo import visibilidad_anillo
+
+# Ruta base del proyecto (directorio padre de scripts/)
+BASE_DIR = Path(__file__).resolve().parent.parent
 
 
 def load_data_m87() -> tuple:
@@ -22,8 +26,8 @@ def load_data_m87() -> tuple:
 
     Requiere que el archivo UVFITS exista. Si no existe, falla con error claro.
     """
-    ruta = ("data/M87/2018_polarized/uvfits/"
-            "L2V1_M87_2018_111_b1_hops_netcal_10s_StokesI.uvfits")
+    ruta = BASE_DIR / "data/M87/2018_polarized/uvfits/" \
+        "L2V1_M87_2018_111_b1_hops_netcal_10s_StokesI.uvfits"
 
     if not os.path.exists(ruta):
         raise FileNotFoundError(

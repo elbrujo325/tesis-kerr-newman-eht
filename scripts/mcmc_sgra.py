@@ -18,6 +18,7 @@ Configuración: 128 caminantes, 50 000 pasos, burn-in 10 000 (sec. 3.5 del perfi
 from __future__ import annotations
 
 import os
+from pathlib import Path
 import numpy as np
 
 from eht_tesis.mcmc import (
@@ -27,14 +28,17 @@ from eht_tesis.mcmc import (
 from eht_tesis.ajuste import model_visibilidad
 from eht_tesis.modelo import UAS, rg, Reff_angular, visibilidad_anillo
 
+# Ruta base del proyecto (directorio padre de scripts/)
+BASE_DIR = Path(__file__).resolve().parent.parent
+
 
 def load_data_sgra() -> tuple:
     """Carga visibilidades REALES de Sgr A* 2017 desde data/.
 
     Requiere que el archivo UVFITS exista. Si no existe, falla con error claro.
     """
-    ruta = ("data/SgrA/2017_first_image/uvfits_besttime/"
-            "ER6_SGRA_2017_097_hi_hops_netcal-LMTcal-besttime_StokesI.uvfits")
+    ruta = BASE_DIR / "data/SgrA/2017_first_image/uvfits_besttime/" \
+        "ER6_SGRA_2017_097_hi_hops_netcal-LMTcal-besttime_StokesI.uvfits"
 
     if not os.path.exists(ruta):
         raise FileNotFoundError(
