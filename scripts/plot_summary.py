@@ -34,8 +34,8 @@ def main():
     # (1) ratio Reff vs delta
     ratios = [racio_Reff_taylor(d, orden=2) for d in deltas]
 
-    # (2) u1 vs delta
-    u1_vals = [primer_nulo_u1(42.0, delta=d) for d in deltas]
+    # (2) u1 vs delta (radio del anillo = 21 µas para Sgr A*, diámetro 42 µas)
+    u1_vals = [primer_nulo_u1(21.0, delta=d) for d in deltas]
 
     # (3) Reff angular vs delta
     reff_vals = [Reff_angular(d, theta_g_uas, a=0.0) for d in deltas]

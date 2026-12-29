@@ -31,9 +31,10 @@ def theta_ring_from_params(delta: float, a: float, theta_g_uas: float,
     """Tamano angular del anillo de emisión [µas] (ec. 3.2 del perfil).
 
     theta_ring = alpha * theta_g * R_hat(a, delta, theta_obs)
+    donde R_hat = Reff / r_g (radio adimensional de la sombra).
     """
-    R_hat = (radio_medio_aparente(a, delta, theta_obs, rg_val, C_acoplamiento)
-             / (3.0 * np.sqrt(3.0) * rg_val))
+    # radio_medio_aparente devuelve Reff en metros; dividir por rg_val da R_hat
+    R_hat = radio_medio_aparente(a, delta, theta_obs, rg_val, C_acoplamiento) / rg_val
     return alpha * theta_g_uas * R_hat
 
 

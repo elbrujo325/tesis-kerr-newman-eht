@@ -277,10 +277,8 @@ def visibilidad_anillo(u_Glambda: float, theta_ring_uas: float,
     from scipy.special import j0
 
     u = np.atleast_1d(np.asarray(u_Glambda, dtype=float))
-    # Radio angular efectivo [rad]: theta_ring ya es un radio (no diametro)
-    ratio = (radio_medio_aparente(a, delta, theta_obs, rg_val, C_acoplamiento)
-             / (3.0 * np.sqrt(3.0) * rg_val))
-    Reff_rad = theta_ring_uas * ratio * UAS
+    # theta_ring_uas ya es el radio angular efectivo [µas] (incluye alpha, theta_g, R_hat)
+    Reff_rad = theta_ring_uas * UAS
     u_m = u * 1e9  # Glambda -> unidades de longitud de onda inversa
     arg = 2.0 * np.pi * Reff_rad * u_m
     vis = j0(arg)
@@ -295,16 +293,16 @@ def visibilidad_anillo(u_Glambda: float, theta_ring_uas: float,
 def primer_nulo_u1(theta_ring_uas: float, delta: float = 0.0,
                    a: float = 0.0, theta_obs: float = np.pi / 2.0,
                    rg_val: float = 1.0, C_acoplamiento: float = 0.0) -> float:
-    """Posicion del primer nulo de visibilidad u1 en Glambda.
+    """Posición del primer nulo de visibilidad u1 en Glambda.
 
     u1 = z1 / (2 pi Reff)  con z1 = 2.40482556... (primer cero de J0)
-    theta_ring_uas es el radio angular del anillo [µas].
+
+    theta_ring_uas es el RADIO angular del anillo [µas] (ya incluye la
+    corrección por delta a través de R_hat). No se aplica ratio adicional.
     """
     from scipy.special import jn_zeros
     z1 = jn_zeros(0, 1)[0]
-    ratio = (radio_medio_aparente(a, delta, theta_obs, rg_val, C_acoplamiento)
-             / (3.0 * np.sqrt(3.0) * rg_val))
-    Reff_rad = theta_ring_uas * ratio * UAS
+    Reff_rad = theta_ring_uas * UAS
     u1 = z1 / (2.0 * np.pi * Reff_rad) / 1e9  # Glambda
     return float(u1)
 
